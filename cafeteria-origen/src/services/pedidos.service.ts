@@ -36,7 +36,7 @@ export async function crear({ mesa, cliente, items }: NuevoPedido): Promise<Pedi
 
   const { rows } = await db.query<Pedido>(
     `INSERT INTO pedidos (mesa, cliente, estado, total)
-     VALUES ($1, $2, 'abierto', $3)
+    VALUES ($1, $2, 'abierto', $3)
      RETURNING *`,
     [mesa, cliente, total]
   );
@@ -45,7 +45,7 @@ export async function crear({ mesa, cliente, items }: NuevoPedido): Promise<Pedi
   for (const fila of filas) {
     await db.query(
       `INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario)
-       VALUES ($1, $2, $3, $4)`,
+      VALUES ($1, $2, $3, $4)`,
       [pedido.id, fila.productoId, fila.cantidad, fila.precioUnitario]
     );
   }
@@ -81,8 +81,8 @@ export async function obtenerConItems(id: Id): Promise<PedidoConItems | null> {
 
   const { rows: items } = await db.query<PedidoItem>(
     `SELECT pi.*, pr.nombre AS producto_nombre
-       FROM pedido_items pi
-       JOIN productos pr ON pr.id = pi.producto_id
+      FROM pedido_items pi
+      JOIN productos pr ON pr.id = pi.producto_id
       WHERE pi.pedido_id = $1`,
     [id]
   );

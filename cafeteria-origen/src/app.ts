@@ -1,10 +1,19 @@
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { ApolloServer, type BaseContext } from '@apollo/server';
+import { expressMiddleware } from '@apollo/server/express4';
 import express from 'express';
 import helmet from 'helmet';
-import crypto from 'crypto';
-
 import config from './config';
+import { crearContexto, type ContextoGraphQL } from './graphql/contexto';
+import { resolvers } from './graphql/resolvers';
+import {
+  reglaLimitesConsulta,
+  formatearErrorGraphQL,
+} from './graphql/seguridad';
 import { rutaNoEncontrada, manejadorErrores } from './middleware/errores';
+import { obtenerSesion, obtenerOCrearTokenCsrf } from './middleware/sesion';
 import authRoutes from './routes/auth.routes';
 import productosRoutes from './routes/productos.routes';
 import pedidosRoutes from './routes/pedidos.routes';
@@ -12,7 +21,6 @@ import reportesRoutes from './routes/reportes.routes';
 import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
-import { obtenerSesion, obtenerOCrearTokenCsrf } from './middleware/sesion';
 
 const METODOS_MUTANTES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const app = express();
@@ -46,7 +54,7 @@ app.use(
     },
     frameguard: { action: 'sameorigin' },
     referrerPolicy: { policy: 'no-referrer' },
-  })
+  }),
 );
 
 app.use(express.json({ limit: '1mb' }));
@@ -74,8 +82,10 @@ app.use('/api', (req, res, next) => {
   const sesion = obtenerSesion(req);
   const tokenEsperado = sesion?.csrfToken;
   const headerToken = req.get('x-csrf-token');
-  const bodyToken = typeof req.body?._csrf === 'string' ? req.body._csrf : undefined;
-  const queryToken = typeof req.query?._csrf === 'string' ? req.query._csrf : undefined;
+  const bodyToken =
+    typeof req.body?._csrf === 'string' ? req.body._csrf : undefined;
+  const queryToken =
+    typeof req.query?._csrf === 'string' ? req.query._csrf : undefined;
   const tokenRecibido = headerToken || bodyToken || queryToken;
 
   if (!tokenEsperado || !tokenRecibido) {
@@ -101,7 +111,11 @@ app.use('/uploads', express.static(config.uploadsDir));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/salud', (req, res) => {
-  res.json({ ok: true, servicio: 'cafeteria-origen', hora: new Date().toISOString() });
+  res.json({
+    ok: true,
+    servicio: 'cafeteria-origen',
+    hora: new Date().toISOString(),
+  });
 });
 
 app.use('/api/auth', authRoutes);
@@ -111,6 +125,42 @@ app.use('/api/reportes', reportesRoutes);
 app.use('/api/comentarios', comentariosRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/_diagnostico', debugRoutes);
+
+function cargarTypeDefsGraphQL(): string {
+  const candidatos = [
+    path.join(__dirname, 'graphql', 'schema.graphql'),
+    path.join(process.cwd(), 'src', 'graphql', 'schema.graphql'),
+  ];
+  const rutaEncontrada = candidatos.find((p) => fs.existsSync(p));
+  if (!rutaEncontrada) {
+    throw new Error('No se encontró src/graphql/schema.graphql');
+  }
+  return fs.readFileSync(rutaEncontrada, 'utf8');
+}
+
+export async function configurarGraphQL(
+  targetApp: express.Express = app,
+): Promise<ApolloServer<ContextoGraphQL>> {
+  const typeDefs = cargarTypeDefsGraphQL();
+  const server = new ApolloServer<ContextoGraphQL>({
+    typeDefs,
+    resolvers,
+    validationRules: [reglaLimitesConsulta],
+    formatError: formatearErrorGraphQL,
+  });
+
+  await server.start();
+
+  targetApp.use(
+    '/graphql',
+    express.json({ limit: '1mb' }),
+    expressMiddleware<ContextoGraphQL>(server, {
+      context: async ({ req, res }) => crearContexto(req, res),
+    }),
+  );
+
+  return server;
+}
 
 app.use('/api', rutaNoEncontrada);
 app.use(manejadorErrores);
