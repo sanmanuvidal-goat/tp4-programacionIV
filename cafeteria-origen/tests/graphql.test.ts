@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import app, { configurarGraphQL } from '../src/app';
@@ -240,5 +240,66 @@ describe('Etapa 3 — Funcionalidades Core API GraphQL (SDD/TDD)', () => {
       });
     expect(resReporte.body.errors).toBeUndefined();
     expect(Array.isArray(resReporte.body.data.reportePorOrigen)).toBe(true);
+  });
+
+  it('CA-12: consulta 20 pedidos con mesa e ítems en cantidad constante de queries SQL (sin N+1)', async () => {
+    const prodRes = await db.query<{ id: number }>(
+      'SELECT id FROM productos WHERE activo = true LIMIT 2',
+    );
+    const prodA = prodRes.rows[0].id;
+    const prodB = prodRes.rows[1]?.id ?? prodA;
+
+    for (let i = 1; i <= 20; i++) {
+      const pedRes = await db.query<{ id: number }>(
+        `INSERT INTO pedidos (mesa, cliente, estado, total)
+         VALUES ($1, 'Cliente N+1', 'abierto', 10000)
+         RETURNING id`,
+        [String((i % 10) + 1)],
+      );
+      const pedidoId = pedRes.rows[0].id;
+      await db.query(
+        `INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario)
+         VALUES ($1, $2, 1, 5000), ($1, $3, 1, 5000)`,
+        [pedidoId, prodA, prodB],
+      );
+    }
+
+    const agenteBarista = request.agent(app);
+    await agenteBarista
+      .post('/graphql')
+      .send({
+        query: `mutation Login($u: String!, $c: String!) { login(usuario: $u, contrasena: $c) { id } }`,
+        variables: { u: 'test_barista', c: 'BaristaPass2026!' },
+      });
+
+    const spyQuery = vi.spyOn(db, 'query');
+
+    const resPedidos = await agenteBarista
+      .post('/graphql')
+      .send({
+        query: `
+          query ColaSinNMasUno {
+            pedidos {
+              id
+              estado
+              total
+              mesa { id numero }
+              items {
+                cantidad
+                subtotal
+                producto { id nombre precio }
+              }
+            }
+          }
+        `,
+      });
+
+    const cantidadConsultasSQL = spyQuery.mock.calls.length;
+    spyQuery.mockRestore();
+
+    expect(resPedidos.status).toBe(200);
+    expect(resPedidos.body.errors).toBeUndefined();
+    expect(resPedidos.body.data.pedidos).toHaveLength(20);
+    expect(cantidadConsultasSQL).toBeLessThanOrEqual(6);
   });
 });

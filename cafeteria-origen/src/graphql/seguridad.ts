@@ -12,7 +12,7 @@ import {
 
 export const MAX_PROFUNDIDAD_CONSULTA = 6;
 export const MAX_ALIAS_OPERACION = 15;
-export const MAX_COMPLEJIDAD_OPERACION = 200;
+export const MAX_COMPLEJIDAD_OPERACION = 300;
 
 export type CodigoErrorGraphQL =
     | 'BAD_USER_INPUT'
