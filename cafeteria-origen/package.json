@@ -10,11 +10,11 @@
     "codegen": "graphql-codegen --config codegen.ts",
     "typecheck": "tsc --noEmit",
     "check:no-any": "node -e \"const fs=require('fs'),path=require('path');function walk(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,f.name);if(f.isDirectory())walk(p);else if(p.endsWith('.ts')&&!p.includes('generated')){const c=fs.readFileSync(p,'utf8');if(/(:\\s*any\\b|\\bas\\s+any\\b|<any>)/.test(c)){console.error('Uso prohibido de any en:',p);process.exitCode=1;}}}}walk('src');\"",
-    "test": "vitest run",
+    "test": "vitest run tests/graphql.test.ts tests/seguridad-graphql.test.ts",
     "test:legacy": "node --import tsx --test --test-concurrency=1 tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",
     "test:seguridad": "node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
     "test:e2e": "playwright test",
-    "test:todo": "vitest run && npm run test:seguridad",
+    "test:todo": "npm test && npm run test:seguridad",
     "check:security": "node --import tsx scripts/check-security.ts"
   },
   "engines": {
