@@ -1,0 +1,13 @@
+# Especificación 002 — Blindaje de Seguridad GraphQL (Fallas 25 a 32)
+
+## Criterios de Aceptación (Dado / Cuando / Entonces)
+- **CA-25 (Falla 25 — Introspección y Sandbox en producción):** Dado `NODE_ENV=production`, cuando se envía una consulta de introspección (`__schema` o `__type`), entonces Apollo Server la rechaza con error y no expone el Sandbox HTML.
+- **CA-26 (Falla 26 — Abuso de alias en mutaciones y consultas):**
+  1. Dado una operación con más de 15 alias (`MAX_ALIAS_OPERACION`), cuando se envía a `/graphql`, entonces es rechazada antes de ejecutarse con `extensions.code = "TOO_MANY_REQUESTS"`.
+  2. Dado una mutación `login` invocada múltiples veces mediante alias (`a1: login(...) a2: login(...)`) dentro de una misma operación, cuando supera el umbral de fuerza bruta, entonces bloquea los intentos con `TOO_MANY_REQUESTS` contabilizando cada invocación de resolver, no cada HTTP request.
+- **CA-27 (Falla 27 — Profundidad máxima de consulta):** Dado una consulta anidada con profundidad > 6 (`pedido { mesa { pedidos { mesa { pedidos { mesa { id } } } } } }`), cuando se valida el AST, entonces se rechaza con `BAD_USER_INPUT` antes de tocar la base de datos.
+- **CA-28 (Falla 28 — Complejidad/costo y límite de paginación):** Dado una consulta cuyo costo calculado supera `MAX_COMPLEJIDAD_OPERACION` (300), cuando se valida la operación, entonces se rechaza con `TOO_MANY_REQUESTS`.
+- **CA-29 (Falla 29 — Batching de operaciones HTTP):** Dado un arreglo JSON `[ { query: "..." }, { query: "..." } ]` enviado a `POST /graphql`, cuando el servidor recibe la petición, entonces rechaza el batching HTTP (`allowBatchedHttpRequests: false`).
+- **CA-30 (Falla 30 — Autorización en campos relacionales):** Dado un usuario anónimo o `CLIENTE`, cuando navega por `pedido(id) { mesa { pedidos { id } } }`, entonces el resolver de campo `Mesa.pedidos` exige rol `BARISTA`, `MOZO` o `ADMIN` y rechaza con `UNAUTHENTICATED` / `FORBIDDEN`.
+- **CA-31 (Falla 31 — Sugerencias de campos en producción):** Dado `NODE_ENV=production` y una consulta con un campo mal escrito (`{ productoz { id } }`), cuando GraphQL devuelve el error de validación, entonces el mensaje NO incluye sugerencias `Did you mean ...`.
+- **CA-32 (Falla 32 — Tamaño máximo de payload JSON):** Dado un body HTTP enviado a `POST /graphql` mayor a `100kb`, cuando Express procesa el request, entonces responde HTTP `413` antes de parsear GraphQL.
