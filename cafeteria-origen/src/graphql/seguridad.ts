@@ -13,6 +13,7 @@ import {
 export const MAX_PROFUNDIDAD_CONSULTA = 6;
 export const MAX_ALIAS_OPERACION = 15;
 export const MAX_COMPLEJIDAD_OPERACION = 300;
+export const MAX_ALIAS_LOGIN = 3;
 
 export type CodigoErrorGraphQL =
   | 'BAD_USER_INPUT'
@@ -108,6 +109,22 @@ function calcularProfundidadMaxima(
   return maxima;
 }
 
+function contarInvocacionesLogin(selectionSet: SelectionSetNode | undefined): number {
+  if (!selectionSet) {
+    return 0;
+  }
+
+  let total = 0;
+  for (const selection of selectionSet.selections) {
+    if (selection.kind === Kind.FIELD && selection.name.value === 'login') {
+      total += 1;
+    } else if (selection.kind === Kind.INLINE_FRAGMENT) {
+      total += contarInvocacionesLogin(selection.selectionSet);
+    }
+  }
+  return total;
+}
+
 function contarAliasYComplejidad(
   selectionSet: SelectionSetNode | undefined,
   multiplicador: number,
@@ -168,6 +185,17 @@ export function validarLimitesOperacion(
     );
   }
 
+  if (
+    operacion.operation === 'mutation' &&
+    contarInvocacionesLogin(operacion.selectionSet) > MAX_ALIAS_LOGIN
+  ) {
+    throw new ErrorDominioGraphQL(
+      `No se permiten más de ${MAX_ALIAS_LOGIN} invocaciones de login por operación.`,
+      'TOO_MANY_REQUESTS',
+      { maxLoginAliases: MAX_ALIAS_LOGIN },
+    );
+  }
+
   const { aliasCount, complejidad } = contarAliasYComplejidad(
     operacion.selectionSet,
     1,
@@ -209,6 +237,19 @@ export function reglaLimitesConsulta(context: ValidationContext) {
         );
       }
 
+      if (
+        operacion.operation === 'mutation' &&
+        contarInvocacionesLogin(operacion.selectionSet) > MAX_ALIAS_LOGIN
+      ) {
+        context.reportError(
+          new ErrorDominioGraphQL(
+            `No se permiten más de ${MAX_ALIAS_LOGIN} invocaciones de login por operación.`,
+            'TOO_MANY_REQUESTS',
+            { maxLoginAliases: MAX_ALIAS_LOGIN },
+          ),
+        );
+      }
+
       const { aliasCount, complejidad } = contarAliasYComplejidad(
         operacion.selectionSet,
         1,
@@ -244,10 +285,23 @@ export function reglaLimitesConsulta(context: ValidationContext) {
 
 function normalizarCodigo(
   formattedError: { message: string; extensions?: Record<string, unknown> },
-  originalError: unknown,
+  error: unknown,
 ): CodigoErrorGraphQL {
-  if (originalError instanceof ErrorDominioGraphQL) {
-    return originalError.codigo;
+  if (error instanceof ErrorDominioGraphQL) {
+    return error.codigo;
+  }
+
+  if (error instanceof GraphQLError) {
+    if (error.originalError instanceof ErrorDominioGraphQL) {
+      return error.originalError.codigo;
+    }
+    const extCode = error.extensions?.code;
+    if (
+      typeof extCode === 'string' &&
+      CODIGOS_PERMITIDOS.has(extCode as CodigoErrorGraphQL)
+    ) {
+      return extCode as CodigoErrorGraphQL;
+    }
   }
 
   const codigoRaw = formattedError.extensions?.code;
@@ -263,6 +317,13 @@ function normalizarCodigo(
     codigoRaw === ApolloServerErrorCode.GRAPHQL_VALIDATION_FAILED ||
     codigoRaw === ApolloServerErrorCode.GRAPHQL_PARSE_FAILED
   ) {
+    if (
+      /límite de alias permitido|costo máximo permitido|invocaciones de login/i.test(
+        formattedError.message,
+      )
+    ) {
+      return 'TOO_MANY_REQUESTS';
+    }
     return 'BAD_USER_INPUT';
   }
 
@@ -283,9 +344,7 @@ export function formatearErrorGraphQL(
   path?: ReadonlyArray<string | number>;
   extensions: { code: CodigoErrorGraphQL };
 } {
-  const originalError =
-    error instanceof GraphQLError ? error.originalError : error;
-  const codigo = normalizarCodigo(formattedError, originalError);
+  const codigo = normalizarCodigo(formattedError, error);
 
   if (codigo === 'INTERNAL_SERVER_ERROR') {
     return {

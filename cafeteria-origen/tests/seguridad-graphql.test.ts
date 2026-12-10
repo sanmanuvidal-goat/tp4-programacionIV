@@ -52,7 +52,7 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
 
     expect(resAlias.body.errors?.[0]?.extensions?.code).toBe('TOO_MANY_REQUESTS');
 
-    // 2) Abuso de alias en login (10 alias en un solo HTTP request)
+    // 2a) Abuso de alias de login en una misma mutación -> rechazado en validación AST
     const aliasLogin = Array.from(
       { length: 10 },
       (_, i) => `l${i}: login(usuario: "admin_atacado", contrasena: "mal_${i}") { id }`,
@@ -62,10 +62,20 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
       .post('/graphql')
       .send({ query: `mutation FuerzaBrutaAlias {\n${aliasLogin}\n}` });
 
-    const codigos = (resLoginAlias.body.errors ?? []).map(
-      (e: { extensions?: { code?: string } }) => e.extensions?.code,
-    );
-    expect(codigos).toContain('TOO_MANY_REQUESTS');
+    expect(resLoginAlias.body.errors?.[0]?.extensions?.code).toBe('TOO_MANY_REQUESTS');
+
+    // 2b) Fuerza bruta secuencial acumulada en resolver login -> bloqueado al 6.º intento
+    let ultimoCodigo: string | undefined;
+    for (let i = 0; i < 6; i++) {
+      const resIntento = await request(app)
+        .post('/graphql')
+        .send({
+          query: `mutation Intento($u: String!, $c: String!) { login(usuario: $u, contrasena: $c) { id } }`,
+          variables: { u: 'usuario_fuerza_bruta', c: `clave_${i}` },
+        });
+      ultimoCodigo = resIntento.body.errors?.[0]?.extensions?.code;
+    }
+    expect(ultimoCodigo).toBe('TOO_MANY_REQUESTS');
   });
 
   it('CA-27: rechaza consultas con profundidad mayor a 6 antes de ejecutar resolvers', async () => {
@@ -124,12 +134,25 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
   });
 
   it('CA-30: bloquea acceso anónimo al campo relacional Mesa.pedidos', async () => {
+    const prodRes = await db.query<{ id: number }>(
+      'SELECT id FROM productos WHERE activo = true LIMIT 1',
+    );
+    const productoId = String(prodRes.rows[0].id);
+
+    const resCreado = await request(app)
+      .post('/graphql')
+      .send({
+        query: `mutation CrearPedido($input: NuevoPedidoInput!) { crearPedido(input: $input) { id } }`,
+        variables: { input: { mesaId: 1, items: [{ productoId, cantidad: 1 }] } },
+      });
+    const pedidoId = resCreado.body.data.crearPedido.id;
+
     const res = await request(app)
       .post('/graphql')
       .send({
         query: `
-          query RelacionSensible {
-            pedido(id: "1") {
+          query RelacionSensible($id: ID!) {
+            pedido(id: $id) {
               id
               mesa {
                 numero
@@ -138,6 +161,7 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
             }
           }
         `,
+        variables: { id: pedidoId },
       });
 
     expect(res.body.errors?.[0]?.extensions?.code).toBe('UNAUTHENTICATED');

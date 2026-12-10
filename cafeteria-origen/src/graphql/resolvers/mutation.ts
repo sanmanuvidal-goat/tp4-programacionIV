@@ -153,6 +153,33 @@ function esTransicionEstadoValida(
   return false;
 }
 
+const VENTANA_LOGIN_MS = 15 * 60 * 1000;
+const MAX_INTENTOS_LOGIN = 5;
+const intentosLogin = new Map<string, { conteo: number; expiraEn: number }>();
+
+function verificarYRegistrarIntentoLogin(clave: string): void {
+  const ahora = Date.now();
+  const registro = intentosLogin.get(clave);
+
+  if (!registro || registro.expiraEn <= ahora) {
+    intentosLogin.set(clave, { conteo: 1, expiraEn: ahora + VENTANA_LOGIN_MS });
+    return;
+  }
+
+  if (registro.conteo >= MAX_INTENTOS_LOGIN) {
+    throw new ErrorDominioGraphQL(
+      'Demasiados intentos de inicio de sesión. Intentá nuevamente más tarde.',
+      'TOO_MANY_REQUESTS',
+    );
+  }
+
+  registro.conteo += 1;
+}
+
+function limpiarIntentosLogin(clave: string): void {
+  intentosLogin.delete(clave);
+}
+
 const baseMutationResolvers = {
   login: async (
     _parent: Record<string, never>,
@@ -167,6 +194,10 @@ const baseMutationResolvers = {
       );
     }
 
+    const ip = context.req.ip || context.req.socket.remoteAddress || 'desconocida';
+    const claveLimite = `${ip}:${parsed.data.usuario.toLowerCase()}`;
+    verificarYRegistrarIntentoLogin(claveLimite);
+
     const autenticado = await usuariosService.autenticar(
       parsed.data.usuario,
       parsed.data.contrasena,
@@ -177,6 +208,8 @@ const baseMutationResolvers = {
         'UNAUTHENTICATED',
       );
     }
+
+    limpiarIntentosLogin(claveLimite);
 
     const usuarioSesion: UsuarioSesion = {
       id: autenticado.id,

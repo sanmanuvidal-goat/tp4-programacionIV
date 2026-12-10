@@ -14,7 +14,7 @@
     "test:legacy": "node --import tsx --test --test-concurrency=1 tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",
     "test:seguridad": "node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
     "test:e2e": "playwright test",
-    "test:todo": "npm test && npm run test:seguridad",
+    "test:todo": "npm test && npm run check:security && npm run typecheck && npm run check:no-any",
     "check:security": "node --import tsx scripts/check-security.ts"
   },
   "engines": {
