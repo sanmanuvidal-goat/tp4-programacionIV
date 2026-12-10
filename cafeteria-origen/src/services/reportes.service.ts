@@ -73,3 +73,36 @@ export async function ticketPromedio(): Promise<{ promedio: Numerico }> {
   );
   return rows[0];
 }
+
+export async function ventasPorOrigen(
+  desde?: string,
+  hasta?: string,
+): Promise<VentaPorVariedad[]> {
+  const condiciones: string[] = [];
+  const params: unknown[] = [];
+
+  if (desde) {
+    params.push(desde);
+    condiciones.push(`pe.creado_en >= $${params.length}::timestamptz`);
+  }
+  if (hasta) {
+    params.push(hasta);
+    condiciones.push(`pe.creado_en <= $${params.length}::timestamptz`);
+  }
+
+  const whereSql = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
+  const sql = `
+    SELECT COALESCE(pr.variedad, 'Sin origen') AS variedad,
+           COALESCE(pr.variedad, 'Sin origen') AS nombre,
+           COALESCE(SUM(pi.cantidad), 0) AS unidades,
+           COALESCE(SUM(pi.cantidad * pi.precio_unitario), 0) AS total
+      FROM pedido_items pi
+      JOIN productos pr ON pr.id = pi.producto_id
+      JOIN pedidos pe ON pe.id = pi.pedido_id
+      ${whereSql}
+     GROUP BY COALESCE(pr.variedad, 'Sin origen')
+     ORDER BY total DESC`;
+
+  const { rows } = await db.query<VentaPorVariedad>(sql, params);
+  return rows;
+}

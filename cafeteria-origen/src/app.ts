@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ApolloServer, type BaseContext } from '@apollo/server';
+import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
 import express from 'express';
 import helmet from 'helmet';
@@ -153,7 +153,25 @@ export async function configurarGraphQL(
 
   targetApp.use(
     '/graphql',
-    express.json({ limit: '1mb' }),
+    express.json({ limit: '100kb' }),
+    (req, res, next) => {
+      if (
+        req.method === 'GET' &&
+        typeof req.query.query === 'string' &&
+        /^\s*mutation\b/i.test(req.query.query)
+      ) {
+        res.status(405).json({
+          errors: [
+            {
+              message: 'Las mutaciones GraphQL solo se aceptan mediante POST.',
+              extensions: { code: 'BAD_USER_INPUT' },
+            },
+          ],
+        });
+        return;
+      }
+      next();
+    },
     expressMiddleware<ContextoGraphQL>(server, {
       context: async ({ req, res }) => crearContexto(req, res),
     }),
