@@ -45,7 +45,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      NODE_ENV: development
+      NODE_ENV: "${NODE_ENV:-development}"
       PORT: 3000
       DB_HOST: db
       DB_PORT: 5432
