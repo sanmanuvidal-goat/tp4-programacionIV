@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barra | Origen</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">O</span>
+        <span class="brand-text">
+          <strong>Origen</strong>
+          <small>Cola de barra</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="/">Menú</a>
+        <a href="/admin.html">Panel</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top: 2rem; padding-bottom: 3rem;">
+    <h1>Cola de barra</h1>
+    <p>Pedidos pendientes y en preparación.</p>
+
+    <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin:1rem 0;">
+      <button type="button" class="btn btn-primary" id="btn-actualizar">
+        Actualizar pedidos
+      </button>
+      <span id="ultima-actualizacion" aria-live="polite"></span>
+    </div>
+
+    <p id="mensaje-error" role="alert" hidden></p>
+
+    <section>
+      <h2>Pendientes</h2>
+      <div id="pedidos-pendientes" aria-live="polite"></div>
+    </section>
+
+    <section style="margin-top:2rem;">
+      <h2>En preparación</h2>
+      <div id="pedidos-preparacion" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="/js/graphql.js"></script>
+  <script src="/js/barra.js"></script>
+</body>
+</html>
