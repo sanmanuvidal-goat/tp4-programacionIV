@@ -121,7 +121,11 @@ function cargarTypeDefsGraphQL(): string {
   if (!rutaEncontrada) {
     throw new Error('No se encontró src/graphql/schema.graphql');
   }
-  return fs.readFileSync(rutaEncontrada, 'utf8');
+  const base = fs.readFileSync(rutaEncontrada, 'utf8');
+  if (process.env.NODE_ENV === 'test') {
+    return `${base}\n\nextend type Mutation {\n  resetear: Boolean!\n  sembrar: Boolean!\n}\n`;
+  }
+  return base;
 }
 
 export async function configurarGraphQL(

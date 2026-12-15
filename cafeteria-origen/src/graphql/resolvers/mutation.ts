@@ -11,6 +11,8 @@ import type {
   Rol as RolGraphQL,
 } from '../generated/types';
 import { ErrorDominioGraphQL } from '../seguridad';
+import * as db from '../../db';
+import { inicializarBase } from '../../inicializar';
 
 const loginSchema = z.object({
   usuario: z.string().trim().min(1, 'El usuario es obligatorio.'),
@@ -467,8 +469,16 @@ const baseMutationResolvers = {
 const testMutationResolvers =
   process.env.NODE_ENV === 'test'
     ? {
-        resetear: async (): Promise<boolean> => true,
-        sembrar: async (): Promise<boolean> => true,
+        resetear: async (): Promise<boolean> => {
+          await db.query('DELETE FROM pedido_items');
+          await db.query('DELETE FROM pedidos');
+          await db.query('DELETE FROM comentarios');
+          return true;
+        },
+        sembrar: async (): Promise<boolean> => {
+          await inicializarBase();
+          return true;
+        },
       }
     : {};
 
