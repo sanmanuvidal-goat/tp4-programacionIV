@@ -39,7 +39,7 @@ Registro crítico del trabajo asistido por agentes de IA durante el desarrollo d
 
 ---
 
-## Entrada 6 — Etapa 6 (Playwright E2E): desajuste de enum `TipoProducto` en los filtros de `index.html`
+## Entrada 6 — (Playwright E2E): desajuste de enum `TipoProducto` en los filtros de `index.html`
 - **Qué falló en la migración inicial:** Los botones `.chip` del catálogo en `src/public/index.html` conservaban los valores en minúscula del backend REST (`data-tipo="espresso"`, `"filtrado"`, `"pasteleria"`), mientras que `src/graphql/schema.graphql` define `enum TipoProducto { EXPRESO FILTRADO PASTELERIA }`.
 - **Cómo se detectó:** Al ejecutar el primer flujo E2E en Chromium (`tests/e2e/flujos.spec.ts`), `app.js` enviaba el valor en minúscula como variable GraphQL, la validación de esquema rechazaba el enum y la grilla quedaba vacía (`0` tarjetas).
 - **Cómo se corrigió:** Se actualizaron los atributos `data-tipo` en `src/public/index.html` (`EXPRESO`, `FILTRADO`, `PASTELERIA`) para alinearlos con el contrato SDL, logrando que los 5 flujos E2E pasaran en verde.
