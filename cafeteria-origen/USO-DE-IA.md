@@ -14,7 +14,7 @@ Registro crítico del trabajo asistido por agentes de IA durante el desarrollo d
 ## Entrada 2 — Fallas 27 y 28 (Profundidad y costo): cálculo de complejidad sobre relaciones anidadas
 - **Qué falló en lo generado por el agente:** Una primera propuesta calculaba el costo sumando `1` por campo sin ponderar relaciones (`pedidos -> items -> producto`) ni limitar la profundidad máxima del árbol.
 - **Cómo se detectó:** Consultas profundamente anidadas o con múltiples bloques de colecciones pasaban el cálculo ingenuo y podían encarecer la ejecución en PostgreSQL.
-- **Cómo se corrigió:** Se fijó `MAX_PROFUNDIDAD_CONSULTA = 6` y `MAX_COMPLEJIDAD_OPERACION = 200` en `src/graphql/seguridad.ts`, ponderando campos y subselecciones para bloquear operaciones costosas o profundas con códigos consistentes (`BAD_USER_INPUT` / `TOO_MANY_REQUESTS`).
+- **Cómo se corrigió:** Se fijó `MAX_PROFUNDIDAD_CONSULTA = 6` y `MAX_COMPLEJIDAD_OPERACION = 300` en `src/graphql/seguridad.ts`, ponderando campos y subselecciones para bloquear operaciones costosas o profundas con códigos consistentes (`BAD_USER_INPUT` / `TOO_MANY_REQUESTS`).
 
 ---
 

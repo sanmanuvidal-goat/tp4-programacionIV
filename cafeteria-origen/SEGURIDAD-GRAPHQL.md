@@ -35,7 +35,7 @@ Este documento detalla el análisis, la mitigación y la cobertura de pruebas au
 
 - **Qué es:** Operaciones que solicitan múltiples colecciones y subselecciones pesadas en una sola consulta, elevando el costo de resolución y transferencia.
 - **Cómo se observó en `localhost`:** Consultas combinando múltiples selecciones de colecciones anidadas (`pedidos` -> `items` -> `producto`) acumulaban un alto costo de ejecución en una única petición.
-- **Cómo se corrigió:** Se definió `MAX_COMPLEJIDAD_OPERACION = 200` en `src/graphql/seguridad.ts` calculando el costo ponderado de campos y multiplicadores por subselección en el AST, bloqueando operaciones que excedan el umbral con `TOO_MANY_REQUESTS`.
+- **Cómo se corrigió:** Se definió `MAX_COMPLEJIDAD_OPERACION = 300` en `src/graphql/seguridad.ts` calculando el costo ponderado de campos y multiplicadores por subselección en el AST, bloqueando operaciones que excedan el umbral con `TOO_MANY_REQUESTS`.
 - **Test que la cubre:** `tests/seguridad-graphql.test.ts` (*CA-28: rechaza consultas que exceden la complejidad máxima permitida*).
 
 ---

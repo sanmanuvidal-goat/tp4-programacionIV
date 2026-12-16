@@ -39,10 +39,20 @@ test.describe('Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
 
     await expect(page.locator('#productos-grid .product-card').first()).toBeVisible();
 
+    const respuestaTipo = page.waitForResponse(
+      (res) => res.url().includes('/graphql') && res.request().method() === 'POST' && res.status() === 200,
+    );
     await page.locator('.chip[data-tipo="EXPRESO"]').click();
+    await respuestaTipo;
+
     const selectVariedad = page.locator('#filtro-variedad');
     await expect(selectVariedad).toBeVisible();
+
+    const respuestaVariedad = page.waitForResponse(
+      (res) => res.url().includes('/graphql') && res.request().method() === 'POST' && res.status() === 200,
+    );
     await selectVariedad.selectOption('Colombia');
+    await respuestaVariedad;
 
     await expect(page.locator('#resultado-busqueda')).toContainText('producto(s) en el menú');
     const tarjetas = page.locator('#productos-grid .product-card');
