@@ -6,7 +6,7 @@ import * as db from '../src/db';
 import { inicializarBase } from '../src/inicializar';
 
 describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => {
-  beforeAll(async () => {
+beforeAll(async () => {
     await inicializarBase();
     await configurarGraphQL(app);
   });
@@ -133,7 +133,8 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 
-  it('CA-30: bloquea acceso anónimo al campo relacional Mesa.pedidos', async () => {
+
+it('CA-30: bloquea acceso anónimo al campo relacional Mesa.pedidos', async () => {
     const prodRes = await db.query<{ id: number }>(
       'SELECT id FROM productos WHERE activo = true LIMIT 1',
     );
@@ -145,6 +146,8 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
         query: `mutation CrearPedido($input: NuevoPedidoInput!) { crearPedido(input: $input) { id } }`,
         variables: { input: { mesaId: 1, items: [{ productoId, cantidad: 1 }] } },
       });
+
+    console.log('RES CREADO CA-30:', JSON.stringify(resCreado.body));
     const pedidoId = resCreado.body.data.crearPedido.id;
 
     const res = await request(app)
@@ -166,6 +169,7 @@ describe('Etapa 4 — Seguridad específica de GraphQL (Fallas 25 a 32)', () => 
 
     expect(res.body.errors?.[0]?.extensions?.code).toBe('UNAUTHENTICATED');
   });
+
 
   it('CA-32: rechaza payloads mayores a 100kb en /graphql con HTTP 413', async () => {
     const relleno = 'a'.repeat(110 * 1024);
