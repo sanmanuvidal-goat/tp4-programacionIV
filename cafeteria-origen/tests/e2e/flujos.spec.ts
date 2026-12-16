@@ -13,18 +13,36 @@ async function resetearYSembrar(request: APIRequestContext): Promise<void> {
   expect(body.errors).toBeUndefined();
 }
 
-test.describe('Etapa 6 — Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
+test.describe('Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
+  test.beforeAll(async ({ request }) => {
+    await expect
+      .poll(
+        async () => {
+          try {
+            const res = await request.get('/api/salud');
+            return res.status();
+          } catch {
+            return 0;
+          }
+        },
+        { timeout: 30_000, intervals: [500, 1000] },
+      )
+      .toBe(200);
+  });
+
   test.beforeEach(async ({ request }) => {
     await resetearYSembrar(request);
   });
 
   test('1. Catálogo y filtros: filtra por tipo EXPRESO y origen Colombia', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('#productos-grid .product-card').first()).toBeVisible();
 
     await page.locator('.chip[data-tipo="EXPRESO"]').click();
-    await page.locator('#filtro-variedad').selectOption('Colombia');
+    const selectVariedad = page.locator('#filtro-variedad');
+    await expect(selectVariedad).toBeVisible();
+    await selectVariedad.selectOption('Colombia');
 
     await expect(page.locator('#resultado-busqueda')).toContainText('producto(s) en el menú');
     const tarjetas = page.locator('#productos-grid .product-card');
@@ -39,6 +57,7 @@ test.describe('Etapa 6 — Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
 
   test('2. Carrito y creación de pedido: crea pedido en mesa 3 y muestra confirmación', async ({ page }) => {
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
 
     const primerBotonAgregar = page.locator('#productos-grid .btn-agregar').first();
     await expect(primerBotonAgregar).toBeVisible();
@@ -59,6 +78,8 @@ test.describe('Etapa 6 — Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
 
   test('3. Cola de barra: barista inicia sesión, avanza pedido a EN_PREPARACION y LISTO', async ({ page }) => {
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
     await page.locator('#productos-grid .btn-agregar').first().click();
     await page.locator('#pedido-mesa').fill('2');
     await page.locator('#pedido-cliente').fill('Lucas');
@@ -91,6 +112,8 @@ test.describe('Etapa 6 — Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
     await expect(page.locator('#vista-panel')).toBeVisible();
 
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
     const textoConScript = 'Gran café <script>window.__xss=true</script> recomendable';
     await page.locator('#resena-autor').fill('Cliente Test');
     await page.locator('#resena-texto').fill(textoConScript);
@@ -99,7 +122,9 @@ test.describe('Etapa 6 — Flujos E2E Cafetería Origen (GraphQL + UI)', () => {
 
     await expect(page.locator('#resena-feedback')).toContainText('¡Gracias por tu reseña!');
     await expect(page.locator('#lista-resenas')).toContainText(textoConScript);
-    const xssEjecutado = await page.evaluate(() => Boolean((window as { __xss?: boolean }).__xss));
+    const xssEjecutado = await page.evaluate(() =>
+      Boolean((globalThis as unknown as { __xss?: boolean }).__xss),
+    );
     expect(xssEjecutado).toBe(false);
   });
 

@@ -133,10 +133,18 @@ export async function configurarGraphQL(
 ): Promise<ApolloServer<ContextoGraphQL>> {
   const esProduccion = process.env.NODE_ENV === 'production';
   const typeDefs = cargarTypeDefsGraphQL();
+  const mutationResolversActivos = { ...resolvers.Mutation };
+  if (process.env.NODE_ENV !== 'test') {
+    delete mutationResolversActivos.resetear;
+    delete mutationResolversActivos.sembrar;
+  }
 
   const server = new ApolloServer<ContextoGraphQL>({
     typeDefs,
-    resolvers,
+    resolvers: {
+      ...resolvers,
+      Mutation: mutationResolversActivos,
+    },
     introspection: !esProduccion,
     csrfPrevention: true,
     allowBatchedHttpRequests: false,
