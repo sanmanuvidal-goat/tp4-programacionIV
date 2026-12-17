@@ -109,7 +109,6 @@ app.get('/api/salud', (_req, res) => {
   });
 });
 
-// Única ruta REST funcional conservada (subida multipart de imágenes)
 app.use('/api/admin', adminRoutes);
 
 function cargarTypeDefsGraphQL(): string {
