@@ -1,17 +1,3 @@
-/**
- * Tipos compartidos de la Cafetería Origen.
- *
- * Describen las filas de la base de datos (docker/initdb/01-esquema.sql) y
- * los datos que viajan entre las rutas, los servicios y los middlewares.
- *
- * OJO: los tipos de TypeScript existen sólo en tiempo de compilación. Lo que
- * llega en `req.body`, `req.query` o `req.params` viene del cliente y en
- * ejecución puede tener CUALQUIER forma, diga lo que diga el tipo. Declarar
- * que `cantidad` es `number` no impide que llegue un texto o un negativo:
- * eso se comprueba con código en el servidor, no con anotaciones.
- */
-
-/** PostgreSQL devuelve las columnas NUMERIC como texto ("2500.00"). */
 export type Numerico = number | string;
 
 export type Rol = 'admin' | 'barista' | 'mozo' | 'cliente';

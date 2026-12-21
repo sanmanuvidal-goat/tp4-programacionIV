@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es-AR">
 <head>
@@ -25,29 +26,33 @@
 <main class="admin-main">
   <div class="wrap">
 
-    <!-- ============ LOGIN ============ -->
+    <!-- LOGIN -->
     <section class="card login-card" id="vista-login">
       <h1>Iniciar sesión</h1>
       <p class="muted">Acceso al panel de la cafetería.</p>
+
       <form id="form-login" novalidate>
         <label class="field">
           <span>Usuario</span>
           <input type="text" id="login-usuario" name="username" required placeholder="admin">
         </label>
+
         <label class="field">
           <span>Contraseña</span>
           <input type="password" id="login-password" name="password" required placeholder="••••••••">
         </label>
+
         <button type="submit" class="btn btn-primary btn-block">Entrar</button>
         <p class="form-feedback" id="login-feedback"></p>
       </form>
+
       <p class="muted small">
         <strong>Usuarios de prueba:</strong> admin/admin ·
         valentina/origen2024 · barista/cafe123 · mozo/mozo123 · cliente/cliente
       </p>
     </section>
 
-    <!-- ============ PANEL ============ -->
+    <!-- PANEL -->
     <section id="vista-panel" hidden>
 
       <div class="panel-head">
@@ -67,45 +72,55 @@
         <button class="tab" data-vista="herramientas">Herramientas</button>
       </nav>
 
-      <!-- ---------- RESUMEN ---------- -->
+      <!-- RESUMEN -->
       <div class="tab-panel is-active" data-panel="resumen">
         <div class="kpi-grid" id="kpis"></div>
+
         <div class="card">
           <h3>Últimos pedidos</h3>
-          <div class="table-wrap"><table id="tabla-ultimos"></table></div>
+          <div class="table-wrap" id="tabla-ultimos"></div>
         </div>
       </div>
 
-      <!-- ---------- PEDIDOS ---------- -->
+      <!-- PEDIDOS -->
       <div class="tab-panel" data-panel="pedidos">
         <div class="card">
           <h3>Pedidos de todas las mesas</h3>
-          <div class="table-wrap"><table id="tabla-pedidos"></table></div>
+          <div class="table-wrap" id="tabla-pedidos"></div>
         </div>
       </div>
 
-      <!-- ---------- PRODUCTOS ---------- -->
+      <!-- PRODUCTOS -->
       <div class="tab-panel" data-panel="productos">
         <div class="two-col">
           <div class="card">
             <h3>Catálogo</h3>
-            <div class="table-wrap"><table id="tabla-productos"></table></div>
+            <div class="table-wrap" id="tabla-productos"></div>
           </div>
 
           <div class="card">
             <h3>Alta / edición de producto</h3>
+
             <form id="form-producto" novalidate>
               <input type="hidden" id="producto-id">
-              <label class="field"><span>Nombre</span><input type="text" id="p-nombre" required></label>
+
+              <label class="field">
+                <span>Nombre</span>
+                <input type="text" id="p-nombre" required>
+              </label>
+
               <div class="grid-2">
-                <label class="field"><span>Tipo</span>
+                <label class="field">
+                  <span>Tipo</span>
                   <select id="p-tipo">
-                    <option value="espresso">Espresso</option>
-                    <option value="filtrado">Filtrado</option>
-                    <option value="pasteleria">Pastelería</option>
+                    <option value="EXPRESO">Expreso</option>
+                    <option value="FILTRADO">Filtrado</option>
+                    <option value="PASTELERIA">Pastelería</option>
                   </select>
                 </label>
-                <label class="field"><span>Origen</span>
+
+                <label class="field">
+                  <span>Origen</span>
                   <select id="p-variedad">
                     <option value="">—</option>
                     <option value="Colombia">Colombia</option>
@@ -114,8 +129,10 @@
                   </select>
                 </label>
               </div>
+
               <div class="grid-3">
-                <label class="field"><span>Tamaño</span>
+                <label class="field">
+                  <span>Tamaño</span>
                   <select id="p-tamano">
                     <option value="">—</option>
                     <option value="Pocillo">Pocillo</option>
@@ -123,21 +140,44 @@
                     <option value="Taza grande">Taza grande</option>
                   </select>
                 </label>
-                <label class="field"><span>Gramos</span><input type="number" id="p-gramos" min="0" step="1"></label>
-                <label class="field"><span>Precio base ($)</span><input type="number" id="p-precio-base" min="0" step="1" value="2500"></label>
+
+                <label class="field">
+                  <span>Gramos</span>
+                  <input type="number" id="p-gramos" min="0" step="1">
+                </label>
+
+                <label class="field">
+                  <span>Precio base ($)</span>
+                  <input type="number" id="p-precio-base" min="0" step="1" value="2500">
+                </label>
               </div>
-              <label class="field"><span>Precio por gramo ($)</span><input type="number" id="p-precio-gramo" min="0" step="1" value="140"></label>
-              <label class="field"><span>Descripción</span><textarea id="p-descripcion" rows="2"></textarea></label>
+
+              <label class="field">
+                <span>Precio por gramo ($)</span>
+                <input type="number" id="p-precio-gramo" min="0" step="1" value="140">
+              </label>
+
+              <label class="field">
+                <span>Descripción</span>
+                <textarea id="p-descripcion" rows="2"></textarea>
+              </label>
+
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Guardar producto</button>
                 <button type="button" class="btn btn-ghost" id="btn-limpiar-producto">Limpiar</button>
               </div>
+
               <p class="form-feedback" id="producto-feedback"></p>
             </form>
 
             <h3 class="mt">Subir imagen (logo / foto del menú)</h3>
+
             <form id="form-upload" novalidate>
-              <label class="field"><span>Archivo</span><input type="file" id="archivo-subida"></label>
+              <label class="field">
+                <span>Archivo</span>
+                <input type="file" id="archivo-subida">
+              </label>
+
               <button type="submit" class="btn btn-ghost">Subir archivo</button>
               <p class="form-feedback" id="upload-feedback"></p>
             </form>
@@ -145,52 +185,68 @@
         </div>
       </div>
 
-      <!-- ---------- REPORTES ---------- -->
+      <!-- REPORTES -->
       <div class="tab-panel" data-panel="reportes">
         <div class="kpi-grid" id="kpis-reportes"></div>
+
         <div class="card">
           <h3>Ventas por origen</h3>
+
           <div class="inline-form">
             <label class="field">
               <span>Origen</span>
               <input type="text" id="reporte-variedad" placeholder="Brasil">
             </label>
+
             <button class="btn btn-primary" id="btn-reporte-variedad">Consultar</button>
           </div>
-          <div class="table-wrap"><table id="tabla-ventas"></table></div>
+
+          <div class="table-wrap" id="tabla-ventas"></div>
           <p class="form-feedback" id="reporte-feedback"></p>
         </div>
       </div>
 
-      <!-- ---------- USUARIOS ---------- -->
+      <!-- USUARIOS -->
       <div class="tab-panel" data-panel="usuarios">
         <div class="card">
           <h3>Usuarios del sistema</h3>
-          <div class="table-wrap"><table id="tabla-usuarios"></table></div>
+          <div class="table-wrap" id="tabla-usuarios"></div>
         </div>
+
         <div class="card">
           <h3>Cambiar mi contraseña</h3>
+
           <form id="form-password" novalidate>
-            <label class="field"><span>Nueva contraseña</span><input type="password" id="nueva-password" required></label>
+            <label class="field">
+              <span>Nueva contraseña</span>
+              <input type="password" id="nueva-password" required>
+            </label>
+
             <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
             <p class="form-feedback" id="password-feedback"></p>
           </form>
         </div>
       </div>
 
-      <!-- ---------- HERRAMIENTAS ---------- -->
+      <!-- HERRAMIENTAS -->
       <div class="tab-panel" data-panel="herramientas">
         <div class="two-col">
           <div class="card">
             <h3>Probar conexión con el proveedor</h3>
-            <p class="muted small">Verifica si el servidor de origen responde. Útil
-              cuando el proveedor cambia de servidor.</p>
+            <p class="muted small">
+              Verifica si el servidor de origen responde. Útil
+              cuando el proveedor cambia de servidor.
+            </p>
+
             <form id="form-conexion" novalidate>
-              <label class="field"><span>Servidor del proveedor</span>
+              <label class="field">
+                <span>Servidor del proveedor</span>
                 <input type="text" id="conexion-host" placeholder="proveedor.origen.com">
               </label>
+
               <button type="submit" class="btn btn-primary">Probar conexión</button>
             </form>
+
             <pre class="output" id="salida-conexion"></pre>
           </div>
 
@@ -207,6 +263,7 @@
   </div>
 </main>
 
+<script src="/js/graphql.js"></script>
 <script src="/js/admin.js"></script>
 </body>
 </html>

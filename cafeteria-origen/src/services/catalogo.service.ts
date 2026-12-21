@@ -51,7 +51,7 @@ export async function obtener(id: Id): Promise<ProductoConPrecio | null> {
 export async function crear(datos: DatosProductoEntrada): Promise<Producto> {
   const { rows } = await db.query<Producto>(
     `INSERT INTO productos (nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
     [
       datos.nombre,

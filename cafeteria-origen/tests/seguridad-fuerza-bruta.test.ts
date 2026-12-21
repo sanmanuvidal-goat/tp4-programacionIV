@@ -1,19 +1,3 @@
-/**
- * =============================================================================
- * BATERÍA DE TESTS DE SEGURIDAD — fuerza bruta (archivo aislado)
- * =============================================================================
- *
- * Este test va SOLO en su propio archivo a propósito: el rate limiting es un
- * contador en memoria del proceso de Node. Si compartiera proceso con los
- * demás tests de seguridad, el bloqueo por IP que se prueba acá terminaría
- * bloqueando los logins de esa misma suite (y los resultados serían
- * inconsistentes).
- *
- * node --test ejecuta cada archivo en un proceso separado, así que este
- * archivo tiene su propio estado de rate limiting.
- * =============================================================================
- */
-
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
