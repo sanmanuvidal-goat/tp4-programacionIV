@@ -1,3 +1,6 @@
+## VIDEO TRABAJO FINAL: https://drive.google.com/file/d/1tHKjWbiRxB3Uua_IU-lrYnMNpBRoDOIS/view?usp=drive_link
+
+
 Migración de **Cafetería Origen** (Programación IV, TUP UTN-FRBB) desde REST hacia un endpoint único GraphQL (`POST /graphql`) con **Node.js**, **Express**, **TypeScript** (`"strict": true`), **Apollo Server 4**, **PostgreSQL**, **Zod** y **DataLoader**, conservando el healthcheck en `GET /api/salud` y la subida de imágenes en `POST /api/admin/imagenes`[cite: 6, 7].
 
 ---
